@@ -1,0 +1,84 @@
+{
+  "name": "hotel-os",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev:web": "npm run dev -w @hotel-os/web",
+    "dev:api": "tsx --env-file=.env --tsconfig apps/api/tsconfig.json apps/api/src/main.ts",
+    "dev:bot": "node --env-file=.env --import tsx apps/bot/src/main.ts",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tsconfig.tools.json --noEmit",
+    "test": "vitest run",
+    "test:redis": "vitest run --config vitest.redis.config.mts",
+    "test:backup": "vitest run --config vitest.backup.config.mts",
+    "db:generate": "prisma generate",
+    "db:validate": "prisma validate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:runtime-role": "node --env-file=.env scripts/runtime-role.mjs",
+    "db:backup": "node --env-file=.env scripts/database-backup.mjs",
+    "db:restore-check": "node --env-file=.env scripts/database-backup.mjs verify",
+    "db:seed": "tsx prisma/seed.ts",
+    "admin:bootstrap": "tsx --tsconfig apps/api/tsconfig.json apps/api/src/bootstrap-admin.ts",
+    "test:e2e": "node scripts/e2e.mjs",
+    "prebuild": "npm run build -w @hotel-os/shared",
+    "pretest": "npm run build -w @hotel-os/shared",
+    "pretypecheck": "npm run build -w @hotel-os/shared",
+    "predev:api": "npm run build -w @hotel-os/shared",
+    "predev:bot": "npm run build -w @hotel-os/shared",
+    "pretest:redis": "npm run build -w @hotel-os/shared",
+    "pretest:backup": "npm run build -w @hotel-os/shared",
+    "dev:web:local": "npm run dev:local -w @hotel-os/web",
+    "test:startup": "node --test tests/startup/manager.test.mjs tests/startup/runtime.test.mjs tests/startup/logging.test.mjs",
+    "test:startup:web": "node --test tests/startup/web.integration.mjs",
+    "test:startup:api": "node --test tests/startup/api.integration.mjs",
+    "test:startup:bot": "node --test tests/startup/bot.integration.mjs",
+    "start:web:local": "npm run start -w @hotel-os/web",
+    "demo:status": "node scripts/demo/cli.mjs status",
+    "test:demo": "node --test tests/demo/safety.test.mjs tests/demo/gateway.test.mjs tests/demo/ngrok.test.mjs tests/demo/job.integration.mjs tests/demo/compatibility.test.mjs tests/demo/client.test.mjs tests/demo/client-browser.test.mjs tests/demo/browser.integration.mjs",
+    "test:demo:transport": "node --test tests/demo/safety.test.mjs tests/demo/gateway.test.mjs tests/demo/ngrok.test.mjs tests/demo/job.integration.mjs tests/demo/compatibility.test.mjs tests/demo/client.test.mjs tests/demo/client-browser.test.mjs"
+  },
+  "dependencies": {
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "dotenv": "^17.2.3",
+    "pg": "^8.16.3",
+    "zod": "^4.1.12"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.5.16",
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^22.19.0",
+    "@types/pdfkit": "^0.17.7",
+    "@types/pg": "^8.15.6",
+    "embedded-postgres": "^18.6.0-beta.19",
+    "eslint": "^10.14.0",
+    "pdf-lib": "^1.17.1",
+    "prisma": "7.10.1",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.46.4",
+    "vitest": "^5.1.0"
+  },
+  "overrides": {
+    "@typescript-eslint/typescript-estree": {
+      "minimatch": "^11.0.1"
+    },
+    "eslint": {
+      "minimatch": "^11.0.1"
+    },
+    "@eslint/config-array": {
+      "minimatch": "^11.0.1"
+    }
+  }
+}

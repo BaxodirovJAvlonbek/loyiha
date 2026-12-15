@@ -1,0 +1,19 @@
+{$SITE_ADDRESS:localhost} {
+  encode zstd gzip
+  header {
+    X-Content-Type-Options nosniff
+    Referrer-Policy same-origin
+    X-Frame-Options DENY
+  }
+  @workerRoutes path_regexp worker (?i)^/api/internal(?:/|$)
+  handle @workerRoutes {
+    respond 404
+  }
+  handle /api/* {
+    uri strip_prefix /api
+    reverse_proxy api:3001
+  }
+  handle {
+    reverse_proxy web:3000
+  }
+}

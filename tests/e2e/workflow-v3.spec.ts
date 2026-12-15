@@ -1,0 +1,37 @@
+import { mkdir, readFile } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
+import { expect, test, type Page } from '@playwright/test';
+
+test('room 3 state colors, maintenance blocker and authorized cleaner turnover', async ({ page, browser }) => {
+  test.setTimeout(150000);
+  const auth = JSON.parse(await readFile('.test-db/e2e-auth.json', 'utf8')) as { username: string; password: string; shutdownKey: string };
+  const login = async (target: Page, name: string) => { await target.goto('/'); await target.getByLabel('Login', { exact: true }).fill(name); await target.getByLabel('Parol', { exact: true }).fill(auth.password); await target.getByRole('button', { name: 'Kirish', exact: true }).click(); await expect(target.getByRole('button', { name: 'Chiqish', exact: true })).toBeVisible(); };
+  await mkdir('.impeccable/review/workflow-v3', { recursive: true });
+  const capture = async (target: Page, name: string) => { await expect(target.locator('[data-sonner-toast]')).toHaveCount(0, { timeout: 7000 }); await target.evaluate(async () => { await document.fonts.ready; window.scrollTo(0, 0); }); await target.screenshot({ path: `.impeccable/review/workflow-v3/${name}.png`, fullPage: true }); expect(await target.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true); };
+  await login(page, auth.username); await page.setViewportSize({ width: 1440, height: 1000 });
+  const session = await (await page.request.get('/api/auth/me')).json();
+  const headers = { origin: 'http://127.0.0.1:3200', 'x-csrf-token': session.csrfToken };
+  const room = (await (await page.request.get('/api/rooms')).json()).find((r: { number: number }) => r.number === 3);
+  expect(room.occupancy).toBe('VACANT'); expect(room.cleanliness).toBe('CLEAN');
+  const register = await page.request.post('/api/stays/register-and-check-in', { headers, data: { roomId: room.id, guest: { firstName: 'Sinov', lastName: 'V3Room3', nationality: 'UZ', passportSeries: 'TEST', passportNumber: randomUUID().slice(0, 20) }, departureDate: '2030-12-01', requestKey: randomUUID() } }); expect(register.status()).toBe(201);
+  await page.getByRole('button', { name: 'Xonalar', exact: true }).click();
+  const tile = page.getByRole('button', { name: /^3-xona,/ }); await expect(tile).toHaveAttribute('data-room-state', 'occupied'); await expect(tile).toHaveCSS('background-color', 'rgb(226, 236, 245)'); await tile.focus(); await expect(tile).toHaveCSS('outline-width', '3px'); await page.emulateMedia({ reducedMotion: 'reduce' }); await tile.hover(); await expect(tile).toHaveCSS('transform', 'none'); await page.emulateMedia({ reducedMotion: 'no-preference' }); await capture(page, 'occupied-desktop');
+  await tile.click(); const drawer = page.getByRole('dialog'); await drawer.getByRole('button', { name: 'Ketishni tasdiqlash', exact: true }).click(); await drawer.getByLabel('Mehmon haqiqatan ketganini tasdiqlayman').check(); await drawer.getByLabel('To‘lanmagan qoldiq saqlanishini tushunaman').check(); await drawer.getByRole('button', { name: 'Ketishni tasdiqlash', exact: true }).click(); await expect(drawer.getByLabel('Mehmon haqiqatan ketganini tasdiqlayman')).toHaveCount(0); await drawer.getByRole('button', { name: 'Yopish', exact: true }).click();
+  await expect(tile).toHaveAttribute('data-room-state', 'dirty'); await expect(tile.getByText('Tozalash kerak', { exact: true })).toBeVisible(); await expect(tile).toHaveCSS('background-color', 'rgb(251, 233, 230)'); await capture(page, 'dirty-desktop'); await page.setViewportSize({ width: 390, height: 844 }); await capture(page, 'dirty-mobile'); await page.setViewportSize({ width: 1440, height: 1000 });
+  const tasks = await (await page.request.get(`/api/cleaning-tasks?roomId=${room.id}&scope=all`)).json(); expect(tasks.total).toBe(1); const task = tasks.items[0];
+  let employees = await (await page.request.get('/api/housekeeping/assignees')).json();
+  if (!employees.some((e: { username: string }) => e.username === 'browser_housekeeper')) { const fixture = await page.request.post('http://127.0.0.1:3201/__test_phase4_setup', { headers: { 'x-test-shutdown': auth.shutdownKey } }); expect(fixture.ok()).toBe(true); employees = await (await page.request.get('/api/housekeeping/assignees')).json(); }
+  const employee = employees.find((e: { username: string }) => e.username === 'browser_housekeeper');
+  expect((await page.request.patch(`/api/cleaning-tasks/${task.id}/assign`, { headers, data: { assignedToId: employee.id } })).status()).toBe(200);
+  expect((await page.request.patch(`/api/rooms/${room.id}`, { headers, data: { occupancy: 'OUT_OF_SERVICE', restrictionReason: 'Sinov: taʼmirlash cheklovi' } })).status()).toBe(200);
+  await expect(tile).toHaveAttribute('data-room-state', 'restricted', { timeout: 15000 }); await expect(tile.getByText('Iflos', { exact: true })).toBeVisible(); await expect(tile.getByText('Sinov: taʼmirlash cheklovi')).toBeVisible(); await capture(page, 'restricted-desktop');
+  const context = await browser.newContext({ baseURL: 'http://127.0.0.1:3200', viewport: { width: 1440, height: 1000 } }); const cleaner = await context.newPage(); cleaner.on('dialog', d => d.accept()); await login(cleaner, 'browser_housekeeper'); await expect(cleaner.getByRole('heading', { name: 'Mening vazifalarim' })).toBeVisible();
+  const row = cleaner.getByRole('row').filter({ has: cleaner.getByRole('cell', { name: '3-xona', exact: true }) }); await expect(row.getByRole('button', { name: 'Ishni boshlash', exact: true })).toBeDisabled(); await expect(row.getByText(/Maʼmuriy cheklov/)).toBeVisible(); await expect(cleaner.getByLabel('Xona yoki xodimni qidirish')).not.toBeVisible(); await expect(cleaner.locator('.task-card-view tbody tr').first()).toContainText('3-xona'); await capture(cleaner, 'cleaner-blocked-desktop'); await cleaner.setViewportSize({ width: 390, height: 844 }); await capture(cleaner, 'cleaner-blocked-mobile');
+  // Only this disposable fixture's explicit maintenance restriction is released.
+  expect((await page.request.patch(`/api/rooms/${room.id}`, { headers, data: { occupancy: 'VACANT', restrictionReason: 'Sinov cheklovi tugadi' } })).status()).toBe(200);
+  await expect(row.getByRole('button', { name: 'Ishni boshlash', exact: true })).toBeEnabled({ timeout: 15000 }); await row.getByRole('button', { name: 'Ishni boshlash', exact: true }).click(); await expect(row.getByText('Bajarilmoqda', { exact: true })).toBeVisible(); await capture(cleaner, 'cleaner-progress-mobile');
+  await expect(tile).toHaveAttribute('data-room-state', 'cleaning', { timeout: 15000 }); await row.getByRole('button', { name: 'Tozalash tugallandi', exact: true }).click(); await expect(row.getByText('Tugallangan', { exact: true })).toBeVisible();
+  await expect(tile).toHaveAttribute('data-room-state', 'ready', { timeout: 15000 }); await expect(tile.getByText('Bo‘sh — tayyor', { exact: true })).toBeVisible(); await expect(tile).toHaveCSS('background-color', 'rgb(231, 242, 236)'); await capture(page, 'ready-desktop'); await cleaner.setViewportSize({ width: 1440, height: 1000 }); await capture(cleaner, 'cleaner-completed-desktop');
+  await page.getByRole('button', { name: 'Tozalash', exact: true }).click(); await page.getByRole('tab', { name: 'Tarix', exact: true }).click(); await expect(page.getByRole('row').filter({ has: page.getByRole('cell', { name: '3-xona', exact: true }) }).getByText('Tugallangan', { exact: true })).toBeVisible(); await capture(page, 'history-desktop');
+  await context.close();
+});

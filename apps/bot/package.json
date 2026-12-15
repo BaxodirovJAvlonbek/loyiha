@@ -1,0 +1,14 @@
+{
+  "name": "@hotel-os/bot",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc"
+  },
+  "dependencies": {
+    "grammy": "^1.38.3",
+    "bullmq": "^5.63.0",
+    "@hotel-os/shared": "0.1.0"
+  }
+}

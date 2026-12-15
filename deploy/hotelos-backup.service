@@ -1,0 +1,11 @@
+[Unit]
+Description=HotelOS encrypted PostgreSQL backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/hotelos
+ExecStart=/usr/bin/docker compose --profile ops run --rm backup
+UMask=0077
+TimeoutStartSec=1800

@@ -1,0 +1,20 @@
+name: hotelos-demo
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: hotelos_demo
+      POSTGRES_DB: hotelos_demo
+      POSTGRES_PASSWORD: ${HOTELOS_DEMO_DATABASE_PASSWORD:?Demo launcher supplies a dedicated password}
+      TZ: UTC
+    ports: ["127.0.0.1:55432:5432"]
+    volumes: ["demo_postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U hotelos_demo -d hotelos_demo"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: "no"
+volumes:
+  demo_postgres:
+    name: hotelos-demo_postgres_data

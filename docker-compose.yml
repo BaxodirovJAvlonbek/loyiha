@@ -1,0 +1,138 @@
+name: hotel-os
+services:
+  postgres:
+    image: postgres:17-bookworm
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Set POSTGRES_USER in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Set POSTGRES_DB in .env}
+      TZ: UTC
+    ports: ["127.0.0.1:5432:5432"]
+    volumes: ["postgres_data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-bookworm
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports: ["127.0.0.1:6379:6379"]
+    volumes: ["redis_data:/data"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+    restart: unless-stopped
+
+  migrate:
+    build: .
+    profiles: ["app"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+    command: ["npm", "run", "db:deploy"]
+    depends_on:
+      postgres: { condition: service_healthy }
+    restart: "no"
+
+  api:
+    build: .
+    profiles: ["app"]
+    env_file: .env
+    environment:
+      API_PORT: "3001"
+      API_HOST: "0.0.0.0"
+      NODE_ENV: production
+      TRUST_PROXY: uniquelocal
+      DATABASE_URL: ${RUNTIME_DATABASE_URL:?Set the least-privilege RUNTIME_DATABASE_URL}
+      REDIS_URL: redis://redis:6379
+      TZ: UTC
+    command: ["node", "apps/api/dist/main.js"]
+    ports: ["127.0.0.1:3001:3001"]
+    depends_on:
+      provision:
+        condition: service_completed_successfully
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:3001/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  provision:
+    build: .
+    profiles: ["app"]
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+    command: ["node", "scripts/runtime-role.mjs"]
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: "no"
+
+  backup:
+    build:
+      context: .
+      dockerfile: deploy/backup/Dockerfile
+    profiles: ["ops"]
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?schema=public
+      BACKUP_DIR: /backups
+      BACKUP_COPY_DIR: /offhost
+    volumes:
+      - ${BACKUP_HOST_DIR:-./backups}:/backups
+      - ${BACKUP_OFFHOST_DIR:-./offhost-backups}:/offhost
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  web:
+    build: .
+    profiles: ["app"]
+    environment:
+      INTERNAL_API_URL: http://api:3001
+      NEXT_TELEMETRY_DISABLED: "1"
+    # Container-internal binding; the published host port remains loopback only.
+    command: ["npm", "run", "start", "-w", "@hotel-os/web", "--", "--hostname", "0.0.0.0"]
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    restart: unless-stopped
+
+  bot:
+    build: .
+    profiles: ["telegram"]
+    env_file: .env
+    environment:
+      WORKER_API_URL: http://api:3001
+      REDIS_URL: redis://redis:6379
+      TZ: UTC
+    command: ["node", "apps/bot/dist/main.js"]
+    depends_on:
+      api: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    restart: "on-failure:3"
+
+  proxy:
+    image: caddy:2-alpine
+    profiles: ["https"]
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-localhost}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  caddy_data:
+  caddy_config:

@@ -1,0 +1,214 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-12T09:12:01.612827+00:00",
+  "title": "Design System: HotelOS",
+  "extensions": {
+    "colorMeta": {
+      "primary": {
+        "role": "primary",
+        "displayName": "Reception Slate Blue"
+      },
+      "brass": {
+        "role": "secondary",
+        "displayName": "Muted Brass"
+      },
+      "background": {
+        "role": "neutral",
+        "displayName": "Warm Limestone"
+      },
+      "rail": {
+        "role": "primary",
+        "displayName": "Deep Slate Rail"
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "White Work Surface"
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Page Headline",
+        "purpose": "Desktop page headings; 27px at max-width 760px."
+      },
+      "body": {
+        "displayName": "Reception Body",
+        "purpose": "Daily operational copy using the system sans stack."
+      },
+      "status": {
+        "displayName": "Status Label",
+        "purpose": "Textual state names supplement color."
+      }
+    },
+    "shadows": [
+      {
+        "name": "surface",
+        "value": "0 5px 20px rgb(27 48 70 / .055)",
+        "purpose": "Workspaces, settings, room and KPI cards."
+      },
+      {
+        "name": "room-hover",
+        "value": "0 8px 25px rgb(27 48 70 / .13)",
+        "purpose": "Room hover feedback without card translation."
+      },
+      {
+        "name": "primary-button",
+        "value": "0 3px 8px rgb(35 77 114 / .12)",
+        "purpose": "Primary action button."
+      },
+      {
+        "name": "drawer",
+        "value": "-14px 0 45px rgb(16 38 55 / .15)",
+        "purpose": "Right-side modal drawer."
+      },
+      {
+        "name": "login",
+        "value": "0 18px 65px rgb(13 29 43 / .23)",
+        "purpose": "Opaque form above lobby artwork."
+      }
+    ],
+    "motion": [
+      {
+        "name": "button-transition",
+        "value": "background-color .15s ease-out,box-shadow .15s ease-out",
+        "purpose": "Shared button feedback."
+      },
+      {
+        "name": "room-transition",
+        "value": "box-shadow .16s ease-out,background-color .16s ease-out",
+        "purpose": "Room tile feedback."
+      },
+      {
+        "name": "button-active",
+        "value": "translateY(1px)",
+        "purpose": "Inherited pressed-state movement."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "animation:none!important;transition:none!important;scroll-behavior:auto!important",
+        "purpose": "Applied to all elements and pseudo-elements when reduced motion is requested."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "login-large",
+        "value": "1700px"
+      },
+      {
+        "name": "compact-shell",
+        "value": "1150px"
+      },
+      {
+        "name": "legacy-filter-layout",
+        "value": "1100px"
+      },
+      {
+        "name": "settings-layout",
+        "value": "1000px"
+      },
+      {
+        "name": "automation-summary",
+        "value": "800px"
+      },
+      {
+        "name": "mobile-shell",
+        "value": "760px"
+      },
+      {
+        "name": "compact-operations",
+        "value": "600px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Shared source button variant; preview text is a control label.",
+      "html": "<button class=\"ds-button\">Saqlash</button>",
+      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 16px;border:1px solid transparent;border-radius:9px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,box-shadow .15s ease-out;font-family:\"Segoe UI\",Arial,Helvetica,sans-serif;}.ds-button:active:not(:disabled){transform:translateY(1px)}.ds-button:disabled{cursor:not-allowed;opacity:.5}.ds-button:focus-visible{outline:3px solid #466c91;outline-offset:3px;}@media(prefers-reduced-motion:reduce){.ds-button{transition:none}}.ds-button{background:var(--primary,#234d72);color:#fff;box-shadow:0 3px 8px rgb(35 77 114 / .12)}.ds-button:hover:not(:disabled){background:#183b5a}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Shared source button variant; preview text is a control label.",
+      "html": "<button class=\"ds-button\">Orqaga</button>",
+      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 16px;border:1px solid transparent;border-radius:9px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,box-shadow .15s ease-out;font-family:\"Segoe UI\",Arial,Helvetica,sans-serif;}.ds-button:active:not(:disabled){transform:translateY(1px)}.ds-button:disabled{cursor:not-allowed;opacity:.5}.ds-button:focus-visible{outline:3px solid #466c91;outline-offset:3px;}@media(prefers-reduced-motion:reduce){.ds-button{transition:none}}.ds-button{background:#fff;color:#294b68;border-color:#bdcbd5}.ds-button:hover:not(:disabled){background:#edf3f6}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Shared source button variant; preview text is a control label.",
+      "html": "<button class=\"ds-button\">Tafsilotlar</button>",
+      "css": ".ds-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:42px;padding:10px 16px;border:1px solid transparent;border-radius:9px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer;transition:background-color .15s ease-out,box-shadow .15s ease-out;font-family:\"Segoe UI\",Arial,Helvetica,sans-serif;}.ds-button:active:not(:disabled){transform:translateY(1px)}.ds-button:disabled{cursor:not-allowed;opacity:.5}.ds-button:focus-visible{outline:3px solid #466c91;outline-offset:3px;}@media(prefers-reduced-motion:reduce){.ds-button{transition:none}}.ds-button{background:transparent;color:#345675}.ds-button:hover:not(:disabled){background:#edf3f6}"
+    },
+    {
+      "name": "Labeled Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Source field with explicit label and inherited input text color.",
+      "html": "<div class=\"ds-field\"><label for=\"ds-name\">Ism</label><input id=\"ds-name\" placeholder=\"Ism\" /></div>",
+      "css": ".ds-field{display:flex;flex-direction:column;gap:7px;font-size:13px;font-family:\"Segoe UI\",Arial,Helvetica,sans-serif;}.ds-field label{font-weight:600;color:#354d61}.ds-field input{font:inherit;width:100%;min-height:44px;padding:11px 12px;border:1px solid #c5d0d9;border-radius:9px;background:#fff;color:#18263a}.ds-field input::placeholder{color:#65758b;opacity:1}.ds-field input:focus-visible{outline:3px solid #466c91;outline-offset:3px;}.ds-field input[aria-invalid=true]{border-color:#b42318}.ds-field input:disabled{background:#eef2f7;color:#5d6d83}"
+    },
+    {
+      "name": "Active Navigation",
+      "kind": "nav",
+      "refersTo": "navigation-active",
+      "description": "Selected destination on the slate rail; preserve existing destination labels.",
+      "html": "<nav class=\"ds-rail\"><a class=\"ds-nav\" href=\"#\" aria-current=\"page\">Mehmonlar</a></nav>",
+      "css": ".ds-rail{padding:18px;background:var(--rail,#173147);font-family:\"Segoe UI\",Arial,Helvetica,sans-serif;}.ds-nav{display:flex;align-items:center;gap:12px;min-height:46px;padding:11px 13px;border-radius:10px;background:#345872;color:#fff;font-size:14px;font-weight:650;text-decoration:none;box-shadow:inset 0 -2px #c5aa77}.ds-nav:hover{background:#24465e;color:#fff}.ds-nav:focus-visible{outline:3px solid #466c91;outline-offset:3px;}"
+    },
+    {
+      "name": "Ready Status",
+      "kind": "chip",
+      "refersTo": "status-ready",
+      "description": "Text accompanies the clean status color; no room data is synthesized.",
+      "html": "<span class=\"ds-status\">Toza</span>",
+      "css": ".ds-status{display:inline-flex;align-items:center;gap:5px;width:fit-content;padding:4px 9px;border-radius:6px;background:#e7f2ec;color:#245d43;font-size:11px;font-weight:600;line-height:1.6;font-family:\"Segoe UI\",Arial,Helvetica,sans-serif;}"
+    },
+    {
+      "name": "Workspace",
+      "kind": "card",
+      "refersTo": "workspace",
+      "description": "White operational surface with toolbar and restrained elevation.",
+      "html": "<section class=\"ds-workspace\"><div class=\"ds-toolbar\">Mehmonlar ro‘yxati</div></section>",
+      "css": ".ds-workspace{background:var(--surface,#fff);border:0;border-radius:var(--radius,14px);overflow:hidden;box-shadow:var(--elevation,0 5px 20px rgb(27 48 70 / .055));color:var(--foreground,#1b3046);font-size:14px;line-height:1.6;font-family:\"Segoe UI\",Arial,Helvetica,sans-serif;}.ds-toolbar{padding:24px;border-bottom:1px solid var(--border,#dbe1e5)}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Owner-selected boutique-hotel reception workspace",
+    "overview": "Deep slate-blue navigation, warm limestone ground, white work surfaces and restrained brass detail support readable daily reception work. Recognizable navigation and the guest-register entry remain; real guest-to-room relationships and explicit actions lead. This is an extracted implementation snapshot, not an approved visual comp or a newly approved named metaphor.",
+    "keyCharacteristics": [
+      "Quiet blue and warm neutral contrast",
+      "Rounded surfaces and soft offset elevation",
+      "Explicit labels, focus and text-based states",
+      "Brief feedback with reduced-motion support"
+    ],
+    "rules": [
+      {
+        "name": "The State Separation Rule",
+        "body": "Occupancy, cleanliness and room category are independent information. Keep their labels separate even when states share a fill.",
+        "section": "colors"
+      },
+      {
+        "name": "The Working Type Rule",
+        "body": "Preserve Uzbek Latin labels and integer UZS values; use tabular numerals for recurring metrics.",
+        "section": "typography"
+      }
+    ],
+    "dos": [
+      "Do preserve navigation, the guest-register entry and guest-to-room links.",
+      "Do label controls and keep keyboard focus visible.",
+      "Do supplement status color with text.",
+      "Do honor reduced motion and responsive table scrolling."
+    ],
+    "donts": [
+      "Don't place artwork behind dense tables or make the login form transparent.",
+      "Don't invent hotel identity, guest records, payments or KPI values.",
+      "Don't confuse dismissal with checkout.",
+      "Don't discard the structural rules inherited from earlier stylesheets."
+    ]
+  }
+}

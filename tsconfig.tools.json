@@ -1,0 +1,23 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "experimentalDecorators": true,
+    "emitDecoratorMetadata": true,
+    "lib": [
+      "ES2022",
+      "DOM"
+    ]
+  },
+  "include": [
+    "prisma.config.ts",
+    "prisma/**/*.ts",
+    "tests/**/*.ts",
+    "scripts/demo/**/*.ts",
+    "playwright.config.ts",
+    "vitest.redis.config.mts",
+    "vitest.backup.config.mts"
+  ]
+}

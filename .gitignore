@@ -1,0 +1,29 @@
+node_modules/
+.env
+.env.*
+!.env.example
+.next/
+.next-e2e/
+dist/
+coverage/
+*.tsbuildinfo
+backups/
+offhost-backups/
+playwright-report/
+test-results/
+.test-db/
+.impeccable/review/
+.playwright-cli/
+.hotelos/
+.hotelos-demo/
+logs/
+
+.next-hotelos/
+
+# Local archives unrelated to the HotelOS source distribution.
+/Uzbek-Koreys-Tarjimon-Bot-*.zip
+# Database exports and encrypted backup artifacts must stay local.
+*.dump
+*.age
+*.sqlite
+*.sqlite3

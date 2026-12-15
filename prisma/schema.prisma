@@ -1,0 +1,431 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  ADMIN
+  RECEPTIONIST
+  HOUSEKEEPER
+  CHEF
+}
+
+enum RoomCategory {
+  STANDARD_SINGLE
+  STANDARD_DOUBLE
+  LUX_DOUBLE
+  LUX_TRIPLE
+  STAFF_ONLY
+}
+
+enum BedType {
+  SINGLE
+  TWIN
+  DOUBLE
+  MIXED
+}
+
+enum Occupancy {
+  VACANT
+  OCCUPIED
+  OUT_OF_SERVICE
+}
+
+enum Cleanliness {
+  CLEAN
+  DIRTY
+  CLEANING
+  INSPECTION
+}
+
+enum StayStatus {
+  ACTIVE
+  CHECKED_OUT
+  CANCELLED
+}
+
+enum PaymentMethod {
+  CASH
+  CARD
+}
+
+enum PaymentStatus {
+  PENDING
+  COMPLETED
+  VOIDED
+}
+
+enum CleaningType {
+  FULL_CLEANING
+  LIGHT_CLEANING
+}
+
+enum CleaningStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum CheckoutReportStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+}
+
+enum DeliveryStatus {
+  PENDING
+  SENDING
+  SENT
+  FAILED
+}
+
+enum DocumentType {
+  DEPARTURE
+  PAYMENT_RECEIPT
+  PAYMENT_SUMMARY
+}
+
+enum DocumentStatus {
+  ISSUED
+  SUPERSEDED
+  LEGACY
+}
+
+enum JobType {
+  BREAKFAST
+  HOUSEKEEPING
+}
+
+enum JobStatus {
+  PENDING
+  RUNNING
+  COMPLETED
+  FAILED
+}
+
+model User {
+  id                String             @id @default(uuid()) @db.Uuid
+  username          String             @unique @db.VarChar(100)
+  passwordHash      String
+  role              Role
+  active            Boolean            @default(true)
+  telegramUserId    BigInt?            @unique
+  telegramEnabled   Boolean            @default(true)
+  telegramVersion   Int                @default(0)
+  createdAt         DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime           @updatedAt @db.Timestamptz(3)
+  employeeProfile   EmployeeProfile?
+  sessions          AuthSession[]
+  assignedTasks     CleaningTask[]     @relation("AssignedTasks")
+  createdTasks      CleaningTask[]     @relation("CreatedTasks")
+  completedTasks    CleaningTask[]     @relation("CompletedTasks")
+  inspectedTasks    CleaningTask[]     @relation("InspectedTasks")
+  reportedCheckouts CheckoutReport[]   @relation("ReportedCheckouts")
+  reviewedCheckouts CheckoutReport[]   @relation("ReviewedCheckouts")
+  linkCodes         TelegramLinkCode[]
+  payments          Payment[]
+  notifications     Notification[]
+  documents         Document[]
+  auditLogs         AuditLog[]
+
+  @@index([role, active])
+}
+
+model EmployeeProfile {
+  id          String  @id @default(uuid()) @db.Uuid
+  userId      String  @unique @db.Uuid
+  displayName String  @db.VarChar(200)
+  phone       String? @db.VarChar(30)
+  user        User    @relation(fields: [userId], references: [id], onDelete: Restrict)
+}
+
+// Store only hashed opaque session tokens. Passwords and raw cookies never belong here.
+model AuthSession {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  tokenHash String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+model Room {
+  id              String           @id @default(uuid()) @db.Uuid
+  number          Int              @unique
+  floor           Int
+  category        RoomCategory
+  capacity        Int
+  bedType         BedType?
+  sellable        Boolean          @default(true)
+  occupancy       Occupancy        @default(VACANT)
+  cleanliness     Cleanliness      @default(CLEAN)
+  nightlyRate     BigInt           @default(0)
+  version         Int              @default(0)
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  stays           Stay[]
+  cleaningTasks   CleaningTask[]
+  checkoutReports CheckoutReport[]
+
+  @@index([occupancy, cleanliness, sellable])
+}
+
+model Guest {
+  id             String      @id @default(uuid()) @db.Uuid
+  firstName      String      @db.VarChar(100)
+  lastName       String      @db.VarChar(100)
+  middleName     String?     @db.VarChar(100)
+  passportSeries String      @db.VarChar(20)
+  passportNumber String      @db.VarChar(30)
+  nationality    String      @db.VarChar(100)
+  phone          String?     @db.VarChar(30)
+  createdAt      DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime    @updatedAt @db.Timestamptz(3)
+  stays          StayGuest[]
+
+  @@unique([passportSeries, passportNumber])
+  @@index([lastName, firstName])
+}
+
+model Stay {
+  id              String           @id @default(uuid()) @db.Uuid
+  roomId          String           @db.Uuid
+  plannedCheckIn  DateTime         @db.Timestamptz(3)
+  actualCheckIn   DateTime         @db.Timestamptz(3)
+  plannedCheckOut DateTime         @db.Timestamptz(3)
+  actualCheckOut  DateTime?        @db.Timestamptz(3)
+  nightlyRate     BigInt
+  totalAmount     BigInt
+  status          StayStatus       @default(ACTIVE)
+  notes           String?
+  createdAt       DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime         @updatedAt @db.Timestamptz(3)
+  room            Room             @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  guests          StayGuest[]
+  payments        Payment[]
+  cleaningTasks   CleaningTask[]
+  checkoutReports CheckoutReport[]
+  documents       Document[]
+
+  // Enables composite FKs to prevent task/report room mismatches.
+  @@unique([id, roomId])
+  @@index([status, plannedCheckOut])
+  @@index([roomId, actualCheckIn])
+}
+
+model StayGuest {
+  stayId    String  @db.Uuid
+  guestId   String  @db.Uuid
+  isPrimary Boolean @default(false)
+  stay      Stay    @relation(fields: [stayId], references: [id], onDelete: Restrict)
+  guest     Guest   @relation(fields: [guestId], references: [id], onDelete: Restrict)
+
+  @@id([stayId, guestId])
+  @@index([guestId])
+}
+
+model Payment {
+  id             String        @id @default(uuid()) @db.Uuid
+  stayId         String        @db.Uuid
+  recordedById   String        @db.Uuid
+  amount         BigInt
+  method         PaymentMethod
+  status         PaymentStatus @default(COMPLETED)
+  transactionAt  DateTime      @default(now()) @db.Timestamptz(3)
+  idempotencyKey String        @unique
+  createdAt      DateTime      @default(now()) @db.Timestamptz(3)
+  stay           Stay          @relation(fields: [stayId], references: [id], onDelete: Restrict)
+  recordedBy     User          @relation(fields: [recordedById], references: [id], onDelete: Restrict)
+  documents      Document[]
+
+  @@index([stayId, transactionAt])
+  @@index([transactionAt])
+  @@index([method, status, transactionAt])
+}
+
+model CleaningTask {
+  id           String         @id @default(uuid()) @db.Uuid
+  roomId       String         @db.Uuid
+  stayId       String?        @db.Uuid
+  serviceDate  DateTime       @db.Date
+  type         CleaningType
+  status       CleaningStatus @default(PENDING)
+  assignedToId String?        @db.Uuid
+  createdById  String?        @db.Uuid
+  startedAt    DateTime?      @db.Timestamptz(3)
+  completedAt  DateTime?      @db.Timestamptz(3)
+  completedById String?       @db.Uuid
+  inspectedAt  DateTime?      @db.Timestamptz(3)
+  inspectedById String?       @db.Uuid
+  notes         String?      @db.VarChar(2000)
+  cancellationReason String? @db.VarChar(40)
+  previousCleanliness Cleanliness?
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
+  room         Room           @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  stay         Stay?          @relation(fields: [stayId, roomId], references: [id, roomId], onDelete: Restrict)
+  assignedTo   User?          @relation("AssignedTasks", fields: [assignedToId], references: [id], onDelete: Restrict)
+  createdBy    User?          @relation("CreatedTasks", fields: [createdById], references: [id], onDelete: Restrict)
+  completedBy User?           @relation("CompletedTasks", fields: [completedById], references: [id], onDelete: Restrict)
+  inspectedBy User?           @relation("InspectedTasks", fields: [inspectedById], references: [id], onDelete: Restrict)
+
+  // Key is per stay: a room may turn over more than once on the same day.
+  @@unique([stayId, type, serviceDate])
+  @@index([serviceDate, type, status])
+  @@index([assignedToId, status])
+  @@index([roomId, serviceDate])
+}
+
+model CheckoutReport {
+  id               String               @id @default(uuid()) @db.Uuid
+  stayId           String               @db.Uuid
+  roomId           String               @db.Uuid
+  reportedByUserId String               @db.Uuid
+  reportedAt       DateTime             @default(now()) @db.Timestamptz(3)
+  status           CheckoutReportStatus @default(PENDING)
+  reviewedByUserId String?              @db.Uuid
+  reviewedAt       DateTime?            @db.Timestamptz(3)
+  notes            String?
+  stay             Stay                 @relation(fields: [stayId, roomId], references: [id, roomId], onDelete: Restrict)
+  room             Room                 @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  reportedBy       User                 @relation("ReportedCheckouts", fields: [reportedByUserId], references: [id], onDelete: Restrict)
+  reviewedBy       User?                @relation("ReviewedCheckouts", fields: [reviewedByUserId], references: [id], onDelete: Restrict)
+
+  @@index([status, reportedAt])
+  @@index([stayId])
+  @@index([roomId])
+}
+
+model TelegramLinkCode {
+  id        String    @id @default(uuid()) @db.Uuid
+  userId    String    @db.Uuid
+  codeHash  String    @unique
+  expiresAt DateTime  @db.Timestamptz(3)
+  usedAt    DateTime? @db.Timestamptz(3)
+  revokedAt DateTime? @db.Timestamptz(3)
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
+}
+
+// Durable outbox; deliveryKey identifies one event/recipient across BullMQ retries.
+model Notification {
+  id                String         @id @default(uuid()) @db.Uuid
+  userId            String         @db.Uuid
+  deliveryKey       String         @unique
+  type              String         @db.VarChar(100)
+  channel           String         @default("TELEGRAM") @db.VarChar(20)
+  recipientVersion  Int?
+  serviceDate       DateTime?      @db.Date
+  resolvedAt        DateTime?      @db.Timestamptz(3)
+  payload           Json
+  status            DeliveryStatus @default(PENDING)
+  attempts          Int            @default(0)
+  nextAttemptAt     DateTime?      @db.Timestamptz(3)
+  claimedAt         DateTime?      @db.Timestamptz(3)
+  claimToken        String?        @db.Uuid
+  sentAt            DateTime?      @db.Timestamptz(3)
+  externalMessageId String?
+  lastError         String?
+  createdAt         DateTime       @default(now()) @db.Timestamptz(3)
+  user              User           @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@index([status, nextAttemptAt])
+  @@index([userId, createdAt])
+}
+
+model BreakfastReportSnapshot {
+  id          String   @id @default(uuid()) @db.Uuid
+  serviceDate DateTime @unique @db.Date
+  snapshotAt  DateTime @db.Timestamptz(3)
+  scheduledFor DateTime @db.Timestamptz(3)
+  delayed      Boolean @default(false)
+  guestCount  Int
+  roomCounts  Json
+  createdAt   DateTime @default(now()) @db.Timestamptz(3)
+}
+
+// Durable invalid-link attempt windows shared across bot replicas/restarts.
+model TelegramAttempt {
+  telegramUserId BigInt @id
+  windowAt DateTime @db.Timestamptz(3)
+  attempts Int @default(0)
+}
+
+model Document {
+  id         String       @id @default(uuid()) @db.Uuid
+  number     String       @unique
+  stayId     String       @db.Uuid
+  issuedById String       @db.Uuid
+  type       DocumentType
+  issuedAt   DateTime     @default(now()) @db.Timestamptz(3)
+  snapshot   Json
+  storageKey String?
+  paymentId  String? @db.Uuid
+  requestKey String? @unique @db.Uuid
+  requestHash String?
+  templateVersion String @default("1.0") @db.VarChar(20)
+  status DocumentStatus @default(ISSUED)
+  format String @default("A4") @db.VarChar(20)
+  checksum String? @db.VarChar(64)
+  pdfBytes Bytes?
+  printHtml String?
+  replacesId String? @unique @db.Uuid
+  replacementReason String? @db.VarChar(500)
+  payment Payment? @relation(fields: [paymentId], references: [id], onDelete: Restrict)
+  replaces Document? @relation("DocumentReplacement", fields: [replacesId], references: [id], onDelete: Restrict)
+  replacedBy Document? @relation("DocumentReplacement")
+  stay       Stay         @relation(fields: [stayId], references: [id], onDelete: Restrict)
+  issuedBy   User         @relation(fields: [issuedById], references: [id], onDelete: Restrict)
+
+  @@index([stayId, issuedAt])
+  @@index([type, issuedAt])
+}
+
+model DocumentCounter {
+  year Int @id
+  value Int @default(0)
+}
+
+model Setting {
+  key       String   @id @db.VarChar(100)
+  value     Json
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  actorId    String?  @db.Uuid
+  action     String   @db.VarChar(100)
+  entityType String   @db.VarChar(100)
+  entityId   String
+  metadata   Json?
+  actorRole Role?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: Restrict)
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+// A database ledger supplements the queue's restart-safe schedule and retry keys.
+model ScheduledJobRun {
+  id          String    @id @default(uuid()) @db.Uuid
+  type        JobType
+  serviceDate DateTime  @db.Date
+  status      JobStatus @default(PENDING)
+  attempts    Int       @default(0)
+  startedAt   DateTime? @db.Timestamptz(3)
+  completedAt DateTime? @db.Timestamptz(3)
+  lastError   String?
+
+  @@unique([type, serviceDate])
+}

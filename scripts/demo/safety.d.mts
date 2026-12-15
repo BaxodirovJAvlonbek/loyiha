@@ -1,0 +1,13 @@
+export const allowedEmail: string;
+export const demoPort: number;
+export const apiPort: number;
+export const databasePort: number;
+export const metricsPort: number;
+export const localOrigin: string;
+export function assertDemoDatabaseURL(value: string): URL;
+export function exactTunnelOrigin(value: string): string;
+export function exactNgrokOrigin(value: string): string;
+export function exactDemoOrigin(value: string, provider?: string): string;
+export function protectedTunnelArguments(): string[];
+export function systemEnvironment(inherited?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;
+export function isolatedEnvironment(config: { databasePassword: string; installId: string; adminPassword: string; loginPassword: string; emptyEnvPath: string; origin?: string; provider?: string }, inherited?: NodeJS.ProcessEnv): NodeJS.ProcessEnv;

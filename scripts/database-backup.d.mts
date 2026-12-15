@@ -1,0 +1,2 @@
+export function backupDatabase(url: string, directory: string, options?: { recipient?: string; copyDirectory?: string; retainDays?: number }): Promise<{ archive: string; manifestPath: string; manifest: { archiveChecksum: string; counts: Record<string, number> } }>;
+export function verifyRestore(url: string, archive: string, manifestPath: string): Promise<{ verified: boolean; documents: number; tables: number }>;
