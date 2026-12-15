@@ -9,7 +9,7 @@ Date: 2026-12-15, Asia/Tashkent. Status: NOT VERIFIED AS DEPLOYED.
 - Owner-approved free setup used the Starter Tier flow. No card, paid model upgrade, billing account or paid domain was added through this workflow.
 - The imported source initially contained in-memory database and API mock fallbacks. A later actual source export confirms real PrismaPg SQL_* connection handling, no database mock fallback, and a Next proxy that returns 503 on upstream failure.
 - The real HotelOS login interface rendered in the AI Studio HTTPS preview. This alone does not establish successful public authentication.
-- A signed/authenticated encrypted envelope carrying the existing cloud DEMO account was successfully decrypted locally. Credentials are in `.hotelos-demo/CLOUD-DEMO-LOGIN.json`, ignored by Git and accessible only to the owner and SYSTEM through inherited private-directory ACLs. No password was printed. The file identifies demo_reception, role and isolated instance. It is not proof that a later separate published SQL database has the same account/password.
+- An authenticated encrypted envelope carrying the existing cloud DEMO account was successfully decrypted locally. Credentials are in `.hotelos-demo/CLOUD-DEMO-LOGIN.json`, ignored by Git and accessible only to the owner and SYSTEM through inherited private-directory ACLs. No password was printed. The file identifies demo_reception, role and isolated instance. It is not proof that a later separate published SQL database has the same account/password.
 
 ## Reproduced public deployment failures and fixes
 
@@ -20,6 +20,16 @@ Date: 2026-12-15, Asia/Tashkent. Status: NOT VERIFIED AS DEPLOYED.
 5. Earlier Next dev/prod build output collisions caused ENOENT manifests and HTTP 500. The cloud source now uses separate .next-development/.next-production/.next-typegen directories. A subsequent preview rendered the real login page again.
 
 The candidate public address https://orom-hotelos-demo.ai.studio/ returned HTTP 404 in an independent HTTPS check after these attempts. It must NOT be presented as a working URL. A retry of the saved smaller package was submitted; its final provider result must be inspected.
+
+### Confirmed subsequent provider results
+
+- At 18:30:46Z, real Next production compilation completed with exit 0, then npm prune failed with `Cannot read properties of null (reading 'matches')` in the Bun-installed workspace.
+- Replaced that cleanup in the cloud copy with guarded removal of only generated dependency/build-cache paths under the Linux `/app` workspace, followed by `bun install --production --ignore-scripts` and explicit client generation. Retained Prisma CLI and TypeScript for required generation/config loading. No database or document/data directories are removed.
+- This production-only build passed artifact creation and created the actual Starter Tier Cloud Run service `orom-hotelos-demo`, revision `orom-hotelos-demo-00001-2z7`. Thus the earlier 250 MB limit was overcome for this artifact.
+- Real Cloud Run logs at 18:35:25Z show SQL proxy ready, Node 22.23.5 starting, then `APP_URL does not match the expected applet identity`. This is an application startup failure, not a reason to extend health-check timeouts.
+- Cloud Run showed the actual service URL `https://orom-hotelos-demo-831916683267.asia-southeast1.run.app`. Saved an exact additional allowlisted origin for that provider-assigned host while preserving the fixed isolated SQL instance guard and exact API origin checks. A corrected revision was submitted through the existing free publish flow; its final result remains to be inspected.
+- Independent browser navigation and the private HTTPS regression runner both confirmed that the .ai.studio address still returned 404 before this corrected revision. No credentials were transmitted by that runner because its public-page preflight failed.
+- GitHub main now contains the tested local lifecycle fix and this report (initial follow-up commit 6b01b7401a2fc93d0fa660716e00018871569879). Unverified cloud-only application/packaging edits have not overwritten the production source on main.
 
 ## Actual local verification
 
