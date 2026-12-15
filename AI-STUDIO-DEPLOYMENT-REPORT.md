@@ -1,6 +1,27 @@
 # HotelOS — Google AI Studio deployment
 
-Date: 2026-12-15, Asia/Tashkent. Status: NOT VERIFIED AS DEPLOYED.
+Date: 2026-12-15, Asia/Tashkent. Status: DEPLOYED; actual public HTTPS authentication/API checks passed. Browser dashboard acceptance and Windows 7 testing remain.
+
+## Final confirmed deployment
+
+Working URL: https://orom-hotelos-demo-831916683267.asia-southeast1.run.app
+
+AI Studio now displays `loyiha is published!`, Status Ready, and that exact App URL. Cloud Run logs confirm revision `orom-hotelos-demo-00002-fzm` started real NestJS and Next.js on port 3000, with SQL proxy ready, successful startup probe, and service Ready=True at 18:39:58Z. This supersedes the earlier failure states below. The unused .ai.studio candidate is not the working published URL.
+
+Independent checks against this real public HTTPS host passed twice using the existing protected demo_reception credential artifact without printing passwords or session/CSRF tokens:
+
+- GET / returns HotelOS HTML; the real browser renders the login form.
+- /health/ready returns HTTP 200 and connected readiness.
+- Anonymous /api/auth/me returns 401 JSON.
+- Foreign Origin login returns 403; incorrect password returns 401.
+- Correct demo_reception login returns 201 with RECEPTIONIST identity.
+- Actual Set-Cookie includes HttpOnly, Secure and SameSite=Strict.
+- Two subsequent authenticated session requests preserve identity; /api/rooms returns all 22 synthetic rooms.
+- Receptionist /api/users returns 403; logout without CSRF returns 403.
+- Valid logout returns 201 and the revoked session subsequently returns 401.
+- Published CSP frame-ancestors and nosniff header are present.
+
+These are actual remote HTTP checks, not localhost or mock tests. They do not substitute for clicking through an authenticated browser dashboard, testing browser cookie persistence, PDF interaction, or real Windows 7 / Chrome 109 acceptance. The deployed login tab was left open. Credentials: `.hotelos-demo/CLOUD-DEMO-LOGIN.json`; this exact file was verified against the public service.
 
 ## Confirmed results
 
@@ -44,7 +65,9 @@ These results apply to the local repository lifecycle fix, not automatically to 
 | git diff --check | PASS |
 | Credential/runtime files ignored by Git | PASS |
 | Public candidate HTTPS GET / | 404, NOT READY |
-| Public browser login/dashboard/rooms/reload/logout | NOT VERIFIED |
+| Working Cloud Run HTTPS login/session/22 rooms/logout/security regressions | PASS, real remote host |
+| Working Cloud Run browser login page | PASS, rendered in Chrome |
+| Authenticated browser dashboard/rooms/reload/logout | NOT VERIFIED |
 | Real Windows 7 / Chrome 109 cloud acceptance | NOT VERIFIED |
 
 Vitest emitted pg concurrent-query deprecation warnings; tests passed. No production database migration, reset or seed was run.
@@ -61,10 +84,9 @@ The cloud dev container previously had filesystem/control-plane timeouts and inc
 
 ## Remaining acceptance work
 
-1. Inspect the submitted reduced-package Publish result. If still over 250 MB, measure actual cloud build output/dependency sizes and create a traced runtime artifact; do not remove application security or data to force publication.
-2. Verify public cloud SQL schema/constraints and usable DEMO account provisioning. The platform may use cloud_sql_production_database separately from cloud_sql_development_database; never assume preview credentials automatically work there.
-3. On the real published HTTPS host verify readiness, login, dashboard, all 22 rooms, session after reload, logout and rejected unauthenticated requests. Confirm HttpOnly/Secure/Strict cookie and exact Origin/CSRF behavior.
-4. Verify PDF generation/download and acceptance on the actual Windows 7 / Chrome 109 computer. Keep all data synthetic.
+1. Complete authenticated browser dashboard, room navigation, page reload and logout using the protected credential file. Real remote HTTP authentication, cookie attributes, room inventory, Origin/CSRF/RBAC rejection and session revocation have passed.
+2. Independently verify published SQL constraint rejection; earlier cloud assistant reports are not counted as independent public database tests.
+3. Verify PDF generation/download and acceptance on the actual Windows 7 / Chrome 109 computer. Keep all data synthetic.
 
 ## Preserved systems
 
