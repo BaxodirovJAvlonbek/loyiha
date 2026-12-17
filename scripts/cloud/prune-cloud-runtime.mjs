@@ -19,9 +19,11 @@ for (const relative of remove) {
   fs.rmSync(target, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
 }
 const require = createRequire(path.join(root, 'package.json'));
-require('reflect-metadata');
-for (const dependency of ['@nestjs/core', '@prisma/client', '@prisma/adapter-pg', 'grammy', 'typescript']) require.resolve(dependency);
-require(path.join(root, 'apps/api/dist/app.js'));
+const apiRequire = createRequire(path.join(root, 'apps/api/package.json'));
+apiRequire('reflect-metadata');
+for (const dependency of ['@nestjs/core', '@prisma/client', '@prisma/adapter-pg', 'grammy']) apiRequire.resolve(dependency);
+require.resolve('typescript');
+apiRequire(path.join(root, 'apps/api/dist/app.js'));
 const webRequire = createRequire(path.join(root, 'apps/web/package.json'));
 webRequire.resolve('next');
 let bytes = 0;
