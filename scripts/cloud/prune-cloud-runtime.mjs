@@ -3,13 +3,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 const root = fs.realpathSync(process.cwd());
-if (process.platform !== 'linux' || root !== '/app') throw Error('Isolated Linux cloud build workspace required');
+if (process.platform !== 'linux' || !['/app', '/app/applet'].includes(root)) throw Error('Isolated Linux cloud build workspace required');
 const remove = ['node_modules/prisma', 'node_modules/@prisma/engines', 'node_modules/@prisma/studio-core',
   'node_modules/@prisma/dev', 'node_modules/.cache', 'apps/web/.next-production/cache', 'apps/web/.next-typegen'];
 for (const relative of remove) {
   const target = path.resolve(root, relative);
   if (!target.startsWith(root + '/') || !relative.startsWith('node_modules/') && !relative.startsWith('apps/web/.next-')) throw Error('Unsafe cloud build cleanup path');
-  // Remove only known generated dependency/cache entries; never traverse a symlink target.
+  // Bun stores packages behind links. Resolve only these known build-only package
+  // targets and verify containment before removing their actual bytes.
+  if (relative.startsWith('node_modules/') && fs.existsSync(target)) {
+    const actual = fs.realpathSync(target);
+    if (!actual.startsWith(path.join(root, 'node_modules') + '/')) throw Error('Cloud dependency target escaped workspace');
+    if (actual !== target) fs.rmSync(actual, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
+  }
   fs.rmSync(target, { recursive: true, force: true, maxRetries: 3, retryDelay: 50 });
 }
 const require = createRequire(path.join(root, 'package.json'));
